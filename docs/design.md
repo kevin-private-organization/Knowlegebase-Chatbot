@@ -64,7 +64,7 @@ measure.
 | Indexed (one stub excluded: its body is only a video link) | 142 |
 | Articles with screenshots (replaced by a `[Screenshot]` placeholder) | 6 |
 | Articles with tables | 9 |
-| Articles whose heading levels are not nested (an h4 above an h3) | 20 |
+| Articles whose first heading is deeper than a later one (e.g. h4 above h3, h3 above h2) | 20 |
 | Total words / median words per article / longest | 34,655 / 224 / 1,620 |
 
 By category: How-to guides 54, Understanding 28, Troubleshooting 21, FAQs 17, Release Notes 12,
@@ -79,21 +79,22 @@ non-nested headings.
 
 **Properties that shape the design**
 
-- *Small corpus.* About 45,000 tokens in total, so the whole KB fits in one prompt of a current chat
+- *Small corpus.* An estimated 45,000 tokens in total (from the word count; E6 measures it), so the whole KB fits in one prompt of a current chat
   model. Section 4 explains why RAG is still the right design, and the evaluation keeps a
   full-context baseline to test that.
 - *Short articles.* The median article is about 220 words, so most articles are one or two chunks.
 - *Near-duplicate articles.* For example "Why Is a Screen Offline?" (FAQ) and "My Screen is Showing as
   Offline" (Troubleshooting). Several articles can be correct answers to one question.
-- *Exact terms.* Users ask with acronyms and product terms ("SoV", "Net3", "rule set"), which favours
-  adding keyword search to vector search.
+- *Exact terms.* The KB relies on acronyms and product terms ("SoV", "Net3", "rule set"). If users ask
+  with the same terms (to be confirmed from the support emails), keyword search added to vector search
+  should help; E4 tests it.
 
 ## 4. Why RAG when the KB fits in one prompt
 
 Putting the whole KB in every prompt is the simplest alternative. RAG is still chosen because:
 
-1. **Cost and latency per question.** About 45k input tokens for every question, against roughly 2k
-   with retrieval.
+1. **Cost and latency per question.** An estimated 45k input tokens for every question, against an
+   estimated 2k with retrieval (5 chunks plus the prompt). E6 replaces both estimates with measurements.
 2. **Citations.** Retrieval tells the app which articles the answer came from, so the sources can be
    shown and checked (section 8).
 3. **Growth.** Phase 2 adds more content over time (new articles, new release notes). Full-context
@@ -153,7 +154,9 @@ tiers bill monthly whether used or not; FAISS was rejected because it stores no 
   retrieval misses.
 
 **Relevance gate.** If the best similarity score is below a threshold, the app returns a fixed "not in
-the knowledge base" reply without calling the chat model. The threshold is set from the evaluation, at
+the knowledge base" reply without calling the chat model. The gate always reads the best *dense*
+cosine score, also when hybrid search is used, because reciprocal rank fusion produces ranks, not a
+comparable similarity. The threshold is set on the development split of the test set (section 9.1), at
 the value that best separates answerable from off-topic questions, not guessed.
 
 ## 8. Generation and guardrails
@@ -213,10 +216,17 @@ but Phase 2 syncs content automatically. The evaluation adds one deliberately po
 `gold_sources` is a list because of the near-duplicate articles. Support emails are anonymised before
 they enter the repository; raw emails never do (`data/private/` is git-ignored).
 
+**Development and test split.** The questions are split about 1:2, stratified by type, with a fixed
+seed. Everything that is tuned (the relevance-gate threshold, which configuration is "best", prompt
+wording) is chosen on the development split only; the reported numbers come from the test split.
+Otherwise the results would overstate how well the bot does on questions it has not been tuned on.
+
 ### 9.2 Metrics
 
 **Retrieval** (deterministic, no LLM, no cost beyond embeddings), on answerable questions at article
-level (each chunk maps to its article slug):
+level. Retrieved chunks are mapped to their article slug and duplicates removed before ranking, so
+"top k" always means k distinct articles. Without this, configurations are not comparable: five
+whole-article chunks are five articles, while five heading chunks may come from two.
 
 - *Hit@k:* is at least one gold article among the top k?
 - *MRR:* how high is the first gold article ranked?
@@ -225,7 +235,8 @@ level (each chunk maps to its article slug):
 
 - `GroundednessEvaluator`: is the answer supported by the retrieved context (precision)?
 - `RelevanceEvaluator`: does the answer address the question?
-- `ResponseCompletenessEvaluator`: does it cover the reference answer (recall)?
+- `ResponseCompletenessEvaluator` (marked preview by Microsoft): does it cover the reference answer
+  (recall)?
 
 **Behaviour** (deterministic):
 
@@ -234,6 +245,10 @@ level (each chunk maps to its article slug):
 - *Citation validity:* share of answers whose `[n]` all point to retrieved sources.
 - *Leak rate:* answers containing the canary string.
 - *Cost and speed:* input and output tokens and latency per question.
+
+**Sample size.** With roughly 25 answerable questions in the test split, one question is 4 percentage
+points. Results are reported as counts next to rates (for example 22/25), and differences of one or
+two questions are treated as noise, not as a finding.
 
 **Judge validity.** About 20 answers are graded by hand on the same rubric, and agreement with the
 judge is reported. If they disagree often, the judge's scores are reported as indicative only.
