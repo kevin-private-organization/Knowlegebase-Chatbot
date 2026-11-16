@@ -120,7 +120,17 @@ context and compares answer quality and tokens per question.
   article's keywords. A chunk such as "Check the following: 1. Is the content related to the order?"
   means little without "The Content is Not Playing on the Screen" in front of it.
 
-Token counts use `tiktoken`. The sizes above are starting values; experiment E1 tests them.
+Token counts use `tiktoken` (`cl100k_base`, the tokenizer of the `text-embedding-3` models). The sizes
+above are starting values; experiment E1 tests them.
+
+| Strategy | Chunks | Tokens min / median / max |
+|---|---|---|
+| heading (baseline) | 351 | 41 / 130 / 397 |
+| article | 142 | 43 / 335 / 2,358 |
+| fixed (300, overlap 50) | 264 | 43 / 276 / 301 |
+
+`tests/test_chunker.py` checks the properties that matter on the real corpus: no chunk over the
+limit, stable unique ids, and no text lost (every body line appears in a chunk of its article).
 
 **Alternatives tested:** one chunk per article (E1a), and fixed-size 300-token windows with 50-token
 overlap that ignore structure (E1b). The context header is tested on and off (E2).
@@ -131,8 +141,12 @@ overlap that ignore structure (E1b). The context header is tested on and off (E2
 input limit. It is a good fit for English text and costs very little at this corpus size.
 
 **Alternative tested (E3):** a local open model, `BAAI/bge-small-en-v1.5` (384 dimensions) through
-`sentence-transformers`. It needs no API key, so the retrieval part of the project can run without
-Azure (section 10).
+`fastembed`, which runs it with ONNX Runtime instead of PyTorch (a ~70 MB model instead of a multi-GB
+install). It needs no API key, so the retrieval part of the project can run without Azure
+(section 10). Queries get BGE's recommended instruction prefix ("Represent this sentence for searching
+relevant passages: "). Limitation: it truncates input at 512 tokens, so with this model the
+one-chunk-per-article strategy (E1a, articles up to ~2,400 tokens) only sees the start of long
+articles. The heading chunks (max 400 tokens plus the header) fit.
 
 Embeddings are cached on disk, keyed by a hash of the chunk text and the model name, so rebuilding the
 index never pays twice for the same text.
@@ -152,6 +166,17 @@ tiers bill monthly whether used or not; FAISS was rejected because it stores no 
 - **E5 k:** 3, 5 and 8 chunks.
 - **Optional E7 reranking:** a local cross-encoder reranks the top 20. Only run if E4/E5 leave
   retrieval misses.
+
+**Release notes are ranked lower** (decided 2026-11-16). They are dated change logs; for "how do I"
+questions they should not outrank the article that describes the feature. Their similarity is
+multiplied by 0.9 before ranking, *unless the question is about releases* (it mentions a release,
+version, "what's new" or "what changed"). The first version applied the penalty to every question,
+and "What changed in the October release?" then returned no release note in the top 5. The weight and
+the intent rule are both measured on the development split.
+
+The same question showed a limit of dense retrieval: September's release note ranked above October's,
+and the October 2026 one was not in the top 5. Embeddings barely tell month names apart; keyword
+search does. That is one concrete reason for testing hybrid search (E4).
 
 **Relevance gate.** If the best similarity score is below a threshold, the app returns a fixed "not in
 the knowledge base" reply without calling the chat model. The gate always reads the best *dense*
@@ -282,7 +307,18 @@ the baseline, the best retrieval configuration and the full-context baseline.
 
 **Running it.** `uv sync`, then copy `.env.example` to `.env` with the Azure endpoint, key and
 deployment names. Without Azure keys, a reader can still build the index with the local embedding
-model, run the retrieval evaluation, and inspect the committed evaluation results and answers.
+model, query it, run the retrieval evaluation, and inspect the committed evaluation results and
+answers. There is deliberately no local chat model: production runs on Azure, so answer generation
+and the answer evaluation require the Azure deployment.
+
+```
+uv run python -m ingest.build_index                    # heading chunks, local embeddings
+uv run python -m rag.retriever "Why is my screen offline?"
+uv run pytest
+```
+
+The chunks of each strategy are committed in `data/chunks/<strategy>.jsonl`, so the chunking can be
+inspected without running anything.
 
 **Cost control.** Embedding and judge caches on disk; the relevance gate skips the LLM for off-topic
 questions; answer judging only on the configurations that need it; a budget alert on the
@@ -299,14 +335,22 @@ chat widget to the Angular front end, and pass the user's current page as contex
 from where the user is stuck. Sync the KB from HubSpot automatically. The package layout below keeps
 the RAG core independent of Streamlit so that step is a wrapper, not a rewrite.
 
+**Swedish.** Most DoohClick customers write in Swedish while the KB is in English. The production
+phase adds answering in the user's language (the chat model translates from the English sources), a
+Swedish test slice to check that English-language retrieval still finds the right article for Swedish
+questions, and possibly a multilingual embedding model if it does not. The assignment version is
+English only.
+
 ## 12. Repository layout
 
 ```
-ingest/      convert_hubspot_csv.py, chunker, index builder
-rag/         embeddings, store, retriever, prompts, guardrails, answer pipeline
+ingest/      convert_hubspot_csv.py, chunker.py, build_index.py
+rag/         embeddings.py, store.py, retriever.py; later prompts, guardrails, answer pipeline
 app/         streamlit_app.py, cli.py
 eval/        datasets/, metrics, judges, run_eval.py, results/
+tests/       unit tests (pytest)
 data/kb/     converted articles (committed); data/raw and data/private are git-ignored
+data/chunks/ chunks per strategy as JSONL (committed, for inspection)
 docs/        this document
 ```
 
@@ -315,19 +359,21 @@ docs/        this document
 | Step | Content | Status |
 |---|---|---|
 | M1 | Export and conversion to markdown | Done |
-| M2 | Chunking and indexing | Next |
-| M3 | Test set and retrieval evaluation (E1 to E5) | |
+| M2 | Chunking and indexing (local embeddings; Azure index once the deployment exists) | Done |
+| M3 | Test set and retrieval evaluation (E1 to E5) | Next |
 | M4 | Answer pipeline, guardrails, Streamlit and CLI | |
 | M5 | Answer evaluation, judge check, full-context baseline | |
 | M6 | Results in this document, recorded presentation (max 15 min) | |
 
-## 14. Open questions
+## 14. Decisions and open questions
 
-1. **Release notes** (12 articles, dated, all labelled API v13.2.0): index them, leave them out, or
-   index them with lower weight?
-2. **Non-English questions:** answer in the user's language (most customers write Swedish) or always
-   English? Add a small Swedish test slice?
-3. **Chat and judge models:** which models the DevTest subscription can deploy, and whether the judge
+Decided on 2026-11-16:
+
+- **Release notes:** indexed, ranked lower except for release questions (section 7).
+- **Language:** English only for the assignment; Swedish is a production build-out (section 11).
+- **No local chat model:** only retrieval runs without Azure (section 10).
+
+Open:
+
+1. **Chat and judge models:** which models the DevTest subscription can deploy, and whether the judge
    should be a different (larger) model than the one being judged.
-4. **Local chat fallback** (e.g. via Ollama) so the full app runs without Azure, or retrieval-only
-   offline mode as described in section 10?

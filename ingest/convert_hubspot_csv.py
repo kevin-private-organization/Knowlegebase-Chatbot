@@ -126,12 +126,18 @@ def clean_html(html: str) -> BeautifulSoup:
     return soup
 
 
+# Alt text HubSpot generates automatically; it describes nothing specific.
+GENERIC_ALT = re.compile(r"AI-generated content may be incorrect|^an? (screenshot|image|picture) of", re.I)
+
+
 class KbConverter(MarkdownConverter):
     """Images become a visible placeholder: the bot cannot see screenshots."""
 
     def convert_img(self, el, text, parent_tags):
-        alt = (el.get("alt") or "").strip()
-        return f"[Screenshot: {alt}]" if alt else "[Screenshot]"
+        alt = " ".join((el.get("alt") or "").split())
+        if not alt or GENERIC_ALT.search(alt):
+            return "[Screenshot]"
+        return f"[Screenshot: {alt}]"
 
 
 def to_markdown(soup: BeautifulSoup) -> str:

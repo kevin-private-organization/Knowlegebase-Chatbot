@@ -10,7 +10,7 @@ last_modified: '2026-10-08'
 language: en
 images: 9
 tables: 0
-words: 749
+words: 650
 ---
 
 # How do I Create new Roles & Users
@@ -27,22 +27,16 @@ Start with logging in to your Tenant and scroll down on your left-hand side till
 
 On the second row you will see that it says **Roles**- press it. At default, **Admin** and **Sales Rep**are roles already created.
 
-[Screenshot: A screenshot of a computer
-
-AI-generated content may be incorrect.]
+[Screenshot]
 
 In the upper-right corner, you will find a blue button labeled "Create new Role." Clicking this button will display a form where you can enter the details for the new role.
 
-[Screenshot: A screenshot of a computer
-
-AI-generated content may be incorrect.]
+[Screenshot]
 The role name is mandatory, while all other fields are optional. You can also choose whether to set this newly created role as the default assignment for new users.
 
 In the "Permissions" section, specify the features, privileges, and authority that will be assigned to the role by default. Once you have entered all the necessary information for the new role, click on the "Save" button to finalize your changes.
 
-[Screenshot: A screenshot of a computer
-
-AI-generated content may be incorrect.]
+[Screenshot]
 
 > Please note that you can create multiple Roles as needed; however, each User can only be assigned a single Role at any given time due to permissions management.
 >
@@ -54,9 +48,7 @@ AI-generated content may be incorrect.]
 - Now go to the third-row and click on **Users**.
 - Your Admin user which you used to log-in to the Tenant should be visible.
 
-[Screenshot: A screenshot of a computer
-
-AI-generated content may be incorrect.]
+[Screenshot]
 
 To create a new user, you have**two**options:
 
@@ -68,23 +60,17 @@ To create a new user, you have**two**options:
 
 After clicking the "Create new User" button, a form will appear. You will need to fill in the required fields: First & Surname, Email Address, and Username.
 
-[Screenshot: A screenshot of a computer
-
-AI-generated content may be incorrect.]
+[Screenshot]
 
 You can also provide a Phone number and select options for password randomization, password change requirements, sending an activation email, marking the user as active, enabling Delivery Report Reminders (for more information, click here), and setting up a Lockout feature that activates after five unsuccessful login attempts.
 
 Under "**Roles**" you´ll see all of your created roles. To assign a role to a user simply check the appropriate role box.
 
-[Screenshot: A screenshot of a computer
-
-AI-generated content may be incorrect.]
+[Screenshot]
 
 Under Organization Units you´ll find any unit that you have created which you can assign the user to. For more in detail of Organization Units, press here.
 
-[Screenshot: A screenshot of a computer
-
-AI-generated content may be incorrect.]
+[Screenshot]
 
 When you are satisfied with setting up the new user, press **Save**.
 
@@ -92,17 +78,13 @@ When you are satisfied with setting up the new user, press **Save**.
 
 Click on the "Excel Operations" option and then select the link labeled "click here." This will allow you to either upload an Excel file containing user information directly, which is often the most efficient method for creating multiple users, or download a sample import file to help you format your data correctly.
 
-[Screenshot: A screenshot of a computer
-
-AI-generated content may be incorrect.]
+[Screenshot]
 
 Download the Excel file and enter the details for all the users you wish to import. Once you have completed the entries, save the Excel file and return to your DoohClick browser session.
 
 Select the "Import from Excel" option, browse for your saved file, and then click the "Upload" button to proceed.
 
-[Screenshot: A screenshot of a computer
-
-AI-generated content may be incorrect.]
+[Screenshot]
 
 Once the upload is complete, refresh the page (press F5 on Windows, or Cmd+R on Mac) and navigate back to the Users section. The newly imported users will now be listed in DoohClick.
 

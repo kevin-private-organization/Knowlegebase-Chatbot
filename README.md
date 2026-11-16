@@ -22,3 +22,20 @@ uv run python -m ingest.convert_hubspot_csv data/raw/<hubspot-export>.csv --out 
 ```
 
 Writes one markdown file per published article to `data/kb/` plus `data/kb/manifest.csv`.
+
+## Build an index and search it
+
+No Azure key needed with the local embedding model (`BAAI/bge-small-en-v1.5`, downloaded on first run):
+
+```
+uv run python -m ingest.build_index                      # heading chunks, local embeddings
+uv run python -m ingest.build_index --strategy all       # also article and fixed-window chunks
+uv run python -m ingest.build_index --embedder azure     # text-embedding-3-small (needs .env)
+uv run python -m rag.retriever "Why is my screen offline?" -k 5
+```
+
+## Tests
+
+```
+uv run pytest
+```
