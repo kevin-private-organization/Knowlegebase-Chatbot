@@ -1,0 +1,19 @@
+# Raw HubSpot export: contains drafts and archived articles, never commit or hand in
+data/raw/
+
+# Raw support emails: only the anonymised eval questions are committed
+data/private/
+
+# Secrets (Azure endpoint and keys)
+.env
+.env.*
+!.env.example
+
+# Generated: vector index and API response caches
+.chroma/
+.cache/
+
+.venv/
+__pycache__/
+*.pyc
+.streamlit/secrets.toml

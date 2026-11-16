@@ -1,0 +1,10 @@
+[project]
+name = "nbi-kb-chatbot"
+version = "0.1.0"
+description = "RAG chatbot over the DoohClick knowledge base (NBI assignment, Alternativ B)"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "markdownify>=0.13",
+    "pyyaml>=6.0",
+]
