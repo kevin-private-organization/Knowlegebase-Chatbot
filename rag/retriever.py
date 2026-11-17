@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import sys
 from dataclasses import dataclass
 
 from rag.embeddings import embedder_for_index
@@ -86,6 +87,7 @@ def main() -> None:
     parser.add_argument("--index", default="heading-ctx-bge-small-en-v1.5", choices=list_indexes())
     parser.add_argument("-k", type=int, default=5)
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to cp1252
 
     for rank, hit in enumerate(DenseRetriever(args.index).search(args.query, args.k), start=1):
         section = f" > {hit.sections}" if hit.sections else ""

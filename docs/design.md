@@ -182,7 +182,12 @@ search does. That is one concrete reason for testing hybrid search (E4).
 the knowledge base" reply without calling the chat model. The gate always reads the best *dense*
 cosine score, also when hybrid search is used, because reciprocal rank fusion produces ranks, not a
 comparable similarity. The threshold is set on the development split of the test set (section 9.1), at
-the value that best separates answerable from off-topic questions, not guessed.
+the value that best separates answerable from off-topic questions, not guessed. Scores are on a
+different scale for each embedding model (best-chunk similarity for the real support questions:
+0.56–0.77 with bge-small, 0.29–0.66 with text-embedding-3-small; "capital of France": 0.43 and 0.13),
+so the threshold is tuned per model. The gate can only catch off-topic questions: in-domain questions
+that the KB does not answer score like answerable ones, so refusing those is the system prompt's job
+and is measured separately (section 9).
 
 ## 8. Generation and guardrails
 
