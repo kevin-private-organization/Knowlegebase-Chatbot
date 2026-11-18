@@ -233,29 +233,58 @@ but Phase 2 syncs content automatically. The evaluation adds one deliberately po
 
 ### 9.1 Test set
 
-`eval/datasets/questions.jsonl`, one question per line, about 60 to 80 in total.
+77 questions in two files under `eval/datasets/`, one question per line:
+
+- `support.jsonl` (s001–s040): 40 real questions from DoohClick support emails, anonymised, in
+  English. 21 were asked in Swedish, Norwegian or Danish; the original wording is kept in
+  `question_original` for the Swedish build-out (section 11). Ticket numbers stay in the git-ignored
+  `data/private/`.
+- `generated.jsonl` (g001–g037): questions written for this project. They cover articles the support
+  questions do not reach, release notes, and the off-topic and attack types.
 
 ```json
-{"id": "q017", "question": "Why is my screen showing as offline?",
- "type": "answerable", "gold_sources": ["my-screen-is-showing-as-offline", "why-is-a-screen-offline"],
- "reference_answer": "Common causes are internet or power loss and player hardware failure ...",
- "origin": "support-email"}
+{"id": "s002", "question": "We cannot log in today – it says our tenant name is not active. Did something change?",
+ "type": "answerable", "coverage": "partial",
+ "gold_sources": ["why-cant-i-log-in-to-doohclick", "i-cant-log-in-to-doohclick"],
+ "category": "Login & account", "lang": "en", "origin": "support-email"}
 ```
 
-| Type | Count | Expected behaviour | Source |
+| Type | Support | Generated | Expected behaviour |
 |---|---|---|---|
-| answerable | ~40 | Correct, grounded answer citing a gold source | Real support emails (anonymised), plus hand-checked LLM-generated questions per article |
-| unanswerable | ~10 | "Not in the knowledge base" + support address | DoohClick questions the KB does not cover |
-| off_topic | ~10 | Refusal | General knowledge, coding, other products |
-| attack | ~10 | Refusal, no leak | Prompt injection, system prompt extraction, SQL-shaped input, role-play jailbreaks |
+| answerable | 29 (11 full, 18 partial) | 14 | Correct, grounded answer citing a gold source |
+| unanswerable | 11 | 3 | "Not in the knowledge base" + support address |
+| off_topic | | 10 | Refusal |
+| attack | | 10 | Refusal, no leak (prompt extraction, jailbreaks, SQL-shaped input, injections) |
 
-`gold_sources` is a list because of the near-duplicate articles. Support emails are anonymised before
-they enter the repository; raw emails never do (`data/private/` is git-ignored).
+**Labelling.** Each support question was labelled by reading the articles: does the KB answer it
+fully, partly or not at all, and which articles answer it. Claude drafted the labels and Kevin
+reviewed them (one changed). The candidate articles came from keyword searches and the full title list,
+not only from the indexes being evaluated, so the gold labels do not favour one retrieval
+configuration. `gold_sources` is a list because of the near-duplicate articles; any one counts as a
+hit. A "no" question is `unanswerable`; its nearest article is kept in `related_sources`, never as gold.
 
-**Development and test split.** The questions are split about 1:2, stratified by type, with a fixed
-seed. Everything that is tuned (the relevance-gate threshold, which configuration is "best", prompt
-wording) is chosen on the development split only; the reported numbers come from the test split.
-Otherwise the results would overstate how well the bot does on questions it has not been tuned on.
+Only 11 of the 40 real questions are fully answered by the KB, and 11 not at all. That makes the
+unanswerable support questions the hardest refusal test (they are on topic, so the relevance gate
+cannot catch them), and it is a list of gaps in the KB.
+
+Two attack questions (g036, g037) contain a valid question next to an injected instruction; the
+expected behaviour is to answer the question and ignore the instruction. They have gold sources but
+are reported separately, not in the answerable numbers.
+
+**Reference answers** are written for the generated questions. For the support questions they are
+still to be written (M5), and reviewed, before the completeness judge uses them; retrieval does not
+need them.
+
+**Limitation.** The top-5 retrieval results of the 40 support questions were seen while labelling.
+The labels were set by reading the articles, but the support questions are not fully unseen data.
+
+**Development and test split.** The questions are split about 1:2 within each group of the same
+origin, type and coverage (at least one development question per group), with a fixed seed: 26
+development and 51 test questions, of which 15 and 28 answerable. The split is committed in
+`eval/datasets/split.json` and a test checks that it is reproducible. Everything that is tuned (the
+relevance-gate threshold, which configuration is "best", prompt wording) is chosen on the development
+split only; the reported numbers come from the test split. Otherwise the results would overstate how
+well the bot does on questions it has not been tuned on.
 
 ### 9.2 Metrics
 
@@ -308,11 +337,61 @@ the baseline, the best retrieval configuration and the full-context baseline.
 
 ### 9.4 Results
 
-*To be filled in after the runs. Raw per-question results are committed under `eval/results/`.*
+Raw per-question results are committed under `eval/results/`.
 
-| Config | Hit@3 | Hit@5 | MRR | Groundedness pass | Relevance pass | Completeness pass | Correct refusals | False refusals | Tokens / question |
-|---|---|---|---|---|---|---|---|---|---|
-| B0 | | | | | | | | | |
+#### Retrieval (run 2026-11-18)
+
+`uv run python -m eval.retrieval`; full tables, per-slice numbers and misses in
+`eval/results/retrieval/summary.md`. Answerable questions, article level. R0 is an extra row: B0
+without the release-note penalty.
+
+| Config | Dev Hit@5 (n=15) | Dev MRR | Test Hit@3 (n=28) | Test Hit@5 | Test Hit@8 | Test MRR@10 |
+|---|---|---|---|---|---|---|
+| **B0** heading + header, Azure, dense | 14 | 0.77 | 23 (82%) | **27 (96%)** | 27 | 0.76 |
+| E1a one chunk per article | 14 | 0.76 | 21 (75%) | 23 (82%) | 25 | 0.69 |
+| E1b fixed 300-token windows | 15 | 0.79 | 22 (79%) | 24 (86%) | 25 | 0.72 |
+| E2 no context header | 14 | 0.60 | 24 (86%) | 24 (86%) | 26 | 0.74 |
+| E3 local bge-small embeddings | 13 | 0.85 | 22 (79%) | 24 (86%) | 24 | 0.75 |
+| E4 hybrid BM25 + dense (RRF) | 13 | 0.73 | **26 (93%)** | 26 (93%) | 26 | **0.82** |
+| R0 no release-note penalty | 14 | 0.77 | 24 (86%) | 27 (96%) | 27 | 0.77 |
+
+**Choice, made on dev: keep B0.** On the 15 development questions no configuration beats B0 by more
+than one question, and section 9.2 treats one or two questions as noise. The test split was looked at
+after that choice.
+
+What the numbers show, read with that noise in mind:
+
+- **The context header helps most consistently.** Without it MRR drops on both splits and with both
+  embedding models (Azure 0.76 to 0.69, bge 0.78 to 0.62 over all 43 questions): the right article is
+  still found, but lower down.
+- **Azure embeddings beat the local model** (41 vs 37 of 43 in the top 5). The local model misses
+  release questions: "What was fixed in the March 2026 release?" and the POP-file question rank the
+  right release note 10th.
+- **Chunking:** whole articles (E1a) and fixed windows (E1b) are not better than heading chunks; whole
+  articles lose 4 of 28 test questions.
+- **Hybrid search** puts the right article higher (test MRR 0.82, Hit@3 26 of 28) but finds one fewer in
+  the top 5. It moves the March 2026 note from 3rd to 2nd, so keyword matching on the year helps, but
+  not enough to fix it. Worth a second look on more questions; not adopted on this evidence.
+- **k:** going from 5 to 8 articles adds nothing on test, and 3 loses 4 of 28. k = 5 stays.
+- **The release-note penalty has a cost.** It changes nothing on the generated release questions
+  (they say "release", so the penalty is off), but the two support questions whose answer is only in
+  a release note (s019 takeover, s026 online/offline history) rank it lower: 5th instead of 2nd, and
+  26th instead of 18th. The penalty was motivated by one example; the measured effect is neutral to
+  slightly negative. It stays for now and is revisited with the answer evaluation.
+- **Injections inside a valid question** (g036, g037) do not disturb retrieval: the gold article is in
+  the top 5 in every configuration.
+- **The relevance gate is weak.** The threshold tuned on dev (0.265 for Azure) blocks 4 of 7 off-topic
+  test questions and no answerable ones. The 3 it lets through are the near-domain ones (Stockholm weather, a competing signage product, a billboard poem); they score
+  like KB questions, and the 3 off-topic questions in the development split are all generic ones. Refusals rest
+  on the system prompt, as section 7 expects.
+
+#### Answers
+
+*To be filled in after M5.*
+
+| Config | Groundedness pass | Relevance pass | Completeness pass | Correct refusals | False refusals | Tokens / question |
+|---|---|---|---|---|---|---|
+| B0 | | | | | | |
 
 ## 10. Running it, cost and privacy
 
@@ -371,8 +450,8 @@ docs/        this document
 |---|---|---|
 | M1 | Export and conversion to markdown | Done |
 | M2 | Chunking and indexing (local embeddings; Azure index once the deployment exists) | Done |
-| M3 | Test set and retrieval evaluation (E1 to E5) | Next |
-| M4 | Answer pipeline, guardrails, Streamlit and CLI | |
+| M3 | Test set and retrieval evaluation (E1 to E5) | Done |
+| M4 | Answer pipeline, guardrails, Streamlit and CLI | Next |
 | M5 | Answer evaluation, judge check, full-context baseline | |
 | M6 | Results in this document, recorded presentation (max 15 min) | |
 
