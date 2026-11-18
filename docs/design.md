@@ -191,8 +191,14 @@ and is measured separately (section 9).
 
 ## 8. Generation and guardrails
 
-**Chat model:** a small, low-cost chat model deployed in Foundry from the DevTest subscription. The
-deployment name lives in `.env`, so the model can be swapped. Temperature 0 for repeatable answers.
+**Chat model:** a small, low-cost model deployed in Foundry from the DevTest subscription, proposed
+`gpt-5.4-mini` with low reasoning effort. The answer is short and grounded in about five chunks, so it
+needs instruction-following, not deep reasoning. The deployment name lives in `.env`, so the model can
+be swapped. Model lifecycle was checked on 2026-11-18 against Microsoft's retirement schedule: the
+`gpt-4.1` and `gpt-4o` families are Deprecated (retiring 2027-04-14), and a subscription that never
+deployed a deprecated model cannot create a new deployment of it. `gpt-5.4-mini` is GA until
+2027-09-21. GPT-5 models are reasoning models and do not take a temperature setting, so repeatability
+is measured (the same question asked twice) rather than assumed.
 
 **Prompt design**
 
@@ -380,5 +386,7 @@ Decided on 2026-11-16:
 
 Open:
 
-1. **Chat and judge models:** which models the DevTest subscription can deploy, and whether the judge
-   should be a different (larger) model than the one being judged.
+1. **Chat and judge models:** proposed `gpt-5.4-mini` (chat) and `gpt-5.4` (judge: a larger, different
+   model than the one judged, GA until 2027-09-02), pending deployment in the DevTest subscription.
+   Whether the evaluation SDK's judges work with reasoning models is checked when the answer
+   evaluation is built.
