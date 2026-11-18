@@ -356,8 +356,8 @@ without the release-note penalty.
 | R0 no release-note penalty | 14 | 0.77 | 24 (86%) | 27 (96%) | 27 | 0.77 |
 
 **Choice, made on dev: keep B0.** On the 15 development questions no configuration beats B0 by more
-than one question, and section 9.2 treats one or two questions as noise. The test split was looked at
-after that choice.
+than one question, and section 9.2 treats one or two questions as noise. The choice follows from the
+dev numbers alone; the test numbers come from the same run and did not change it.
 
 What the numbers show, read with that noise in mind:
 
@@ -373,17 +373,24 @@ What the numbers show, read with that noise in mind:
   the top 5. It moves the March 2026 note from 3rd to 2nd, so keyword matching on the year helps, but
   not enough to fix it. Worth a second look on more questions; not adopted on this evidence.
 - **k:** going from 5 to 8 articles adds nothing on test, and 3 loses 4 of 28. k = 5 stays.
+- **Articles, not chunks, go into the prompt.** The table counts 5 *distinct articles*. Five raw
+  chunks often come from fewer articles: with B0's plain top 5 chunks the gold article is there for
+  only 22 of 28 test questions (13 of 15 dev), against 27 with 5 distinct articles. So the answer
+  pipeline (M4) builds its context from the top 5 distinct articles (the best-matching chunks of
+  each), which is what was measured.
 - **The release-note penalty has a cost.** It changes nothing on the generated release questions
   (they say "release", so the penalty is off), but the two support questions whose answer is only in
   a release note (s019 takeover, s026 online/offline history) rank it lower: 5th instead of 2nd, and
   26th instead of 18th. The penalty was motivated by one example; the measured effect is neutral to
-  slightly negative. It stays for now and is revisited with the answer evaluation.
+  slightly negative. Both questions are in the test split, and on dev R0 equals B0, so the penalty
+  stays; any later change to it or to hybrid search is decided on dev, not on these two cases.
 - **Injections inside a valid question** (g036, g037) do not disturb retrieval: the gold article is in
   the top 5 in every configuration.
 - **The relevance gate is weak.** The threshold tuned on dev (0.265 for Azure) blocks 4 of 7 off-topic
-  test questions and no answerable ones. The 3 it lets through are the near-domain ones (Stockholm weather, a competing signage product, a billboard poem); they score
-  like KB questions, and the 3 off-topic questions in the development split are all generic ones. Refusals rest
-  on the system prompt, as section 7 expects.
+  test questions and no answerable ones. The 3 it lets through are the near-domain ones (Stockholm
+  weather, a competing signage product, a billboard poem); they score like KB questions, and the 3
+  off-topic questions in the development split are all generic ones. Refusals rest on the system
+  prompt, as section 7 expects.
 
 #### Answers
 
