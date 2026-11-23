@@ -115,6 +115,7 @@ def test_flagged_question_is_still_answered():
     ("A [3]", 2, ([], [3])),
     ("A [1, 1, 4]", 2, ([1], [4])),
     ("No citations", 2, ([], [])),
+    ("Client v13.2.0 [20250421] [1]", 2, ([1], [])),
 ])
 def test_check_citations(text, n, expected):
     result = check_citations(text, n)

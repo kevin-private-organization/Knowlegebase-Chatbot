@@ -157,13 +157,14 @@ index never pays twice for the same text.
 next to each vector and costs nothing. Azure AI Search was rejected for this phase because its paid
 tiers bill monthly whether used or not; FAISS was rejected because it stores no metadata.
 
-**Baseline:** dense retrieval with cosine similarity, top `k = 5` chunks.
+**Baseline:** dense retrieval with cosine similarity; the top `k = 5` distinct articles of the chunk
+ranking go into the prompt (section 8).
 
 **Experiments**
 
 - **E4 hybrid search:** BM25 keyword search (`rank-bm25`) combined with dense search via reciprocal
   rank fusion. Expected to help on exact terms such as acronyms.
-- **E5 k:** 3, 5 and 8 chunks.
+- **E5 k:** 3, 5 and 8 distinct articles.
 - **Optional E7 reranking:** a local cross-encoder reranks the top 20. Only run if E4/E5 leave
   retrieval misses.
 
