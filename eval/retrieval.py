@@ -27,7 +27,7 @@ from dotenv import load_dotenv
 from eval.datasets import load_questions, load_split
 from rag import ROOT
 from rag.embeddings import LocalEmbedder
-from rag.retriever import RELEASE_NOTE_WEIGHT, DenseRetriever, HybridRetriever
+from rag.retriever import RELEASE_NOTE_WEIGHT, DenseRetriever, HybridRetriever, article_ranking
 from rag.store import index_name, list_indexes
 
 RESULTS_DIR = ROOT / "eval" / "results" / "retrieval"
@@ -61,13 +61,6 @@ def embedder_names(choice: str) -> list[tuple[str, str]]:
     azure = os.environ.get("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-small")
     names = {"azure": [("azure", azure)], "local": [("local", LocalEmbedder.name)]}
     return names["azure"] + names["local"] if choice == "all" else names[choice]
-
-
-def article_ranking(hits) -> list[str]:
-    seen: dict[str, None] = {}
-    for hit in hits:
-        seen.setdefault(hit.slug, None)
-    return list(seen)
 
 
 def first_gold_rank(ranking: list[str], gold: list[str]) -> int | None:

@@ -1,0 +1,7 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+# Local only: the app is a demo, not a hosted service.
+address = "localhost"
+headless = true

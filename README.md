@@ -34,6 +34,19 @@ uv run python -m ingest.build_index --embedder azure     # text-embedding-3-smal
 uv run python -m rag.retriever "Why is my screen offline?" -k 5
 ```
 
+## Ask questions
+
+Needs `.env` and the Azure index (`uv run python -m ingest.build_index --embedder azure`):
+
+```
+uv run python -m app.cli "Why is my screen offline?"     # one question; --show-context, --json
+uv run python -m app.cli                                 # interactive
+uv run streamlit run app/streamlit_app.py                # web app on http://localhost:8501
+```
+
+Each question is answered on its own from the top 5 knowledge base articles, with citations. The
+guardrails are described in [docs/design.md](docs/design.md), section 8.
+
 ## Tests
 
 ```

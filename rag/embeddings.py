@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import os
 import sqlite3
+import threading
 from array import array
 from collections.abc import Sequence
 from typing import Protocol
@@ -84,7 +85,10 @@ class CachedEmbedder:
         self.name = inner.name
         path = path or CACHE_DIR / "embeddings.sqlite"
         path.parent.mkdir(parents=True, exist_ok=True)
-        self._db = sqlite3.connect(path)
+        # Streamlit reruns the app on a new thread, so the cached connection is shared across
+        # threads; the lock keeps it to one user at a time.
+        self._db = sqlite3.connect(path, check_same_thread=False)
+        self._lock = threading.Lock()
         self._db.execute(
             "CREATE TABLE IF NOT EXISTS vectors (model TEXT, kind TEXT, sha TEXT, vec BLOB, "
             "PRIMARY KEY (model, kind, sha))"
@@ -96,21 +100,23 @@ class CachedEmbedder:
 
     def _lookup(self, kind: str, texts: Sequence[str]) -> dict[str, list[float]]:
         found = {}
-        for text in texts:
-            row = self._db.execute(
-                "SELECT vec FROM vectors WHERE model=? AND kind=? AND sha=?",
-                (self.name, kind, self._sha(text)),
-            ).fetchone()
-            if row:
-                found[text] = array("f", row[0]).tolist()
+        with self._lock:
+            for text in texts:
+                row = self._db.execute(
+                    "SELECT vec FROM vectors WHERE model=? AND kind=? AND sha=?",
+                    (self.name, kind, self._sha(text)),
+                ).fetchone()
+                if row:
+                    found[text] = array("f", row[0]).tolist()
         return found
 
     def _store(self, kind: str, texts: Sequence[str], vectors: Sequence[list[float]]) -> None:
-        self._db.executemany(
-            "INSERT OR REPLACE INTO vectors VALUES (?, ?, ?, ?)",
-            [(self.name, kind, self._sha(t), array("f", v).tobytes()) for t, v in zip(texts, vectors)],
-        )
-        self._db.commit()
+        with self._lock:
+            self._db.executemany(
+                "INSERT OR REPLACE INTO vectors VALUES (?, ?, ?, ?)",
+                [(self.name, kind, self._sha(t), array("f", v).tobytes()) for t, v in zip(texts, vectors)],
+            )
+            self._db.commit()
 
     def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         cached = self._lookup("doc", texts)

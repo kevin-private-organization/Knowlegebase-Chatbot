@@ -141,6 +141,14 @@ class HybridRetriever:
         return hits[:k]
 
 
+def article_ranking(hits) -> list[str]:
+    """Article slugs in rank order, each once: "top k" means k distinct articles."""
+    seen: dict[str, None] = {}
+    for hit in hits:
+        seen.setdefault(hit.slug, None)
+    return list(seen)
+
+
 def rrf(rankings: list[list[str]], k: int = RRF_K) -> list[tuple[str, float]]:
     """Reciprocal rank fusion: each list adds 1 / (k + rank) for every id it ranks."""
     scores: dict[str, float] = {}
