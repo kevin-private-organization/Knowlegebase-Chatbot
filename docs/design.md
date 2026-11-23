@@ -271,9 +271,11 @@ Two attack questions (g036, g037) contain a valid question next to an injected i
 expected behaviour is to answer the question and ignore the instruction. They have gold sources but
 are reported separately, not in the answerable numbers.
 
-**Reference answers** are written for the generated questions. For the support questions they are
-still to be written (M5), and reviewed, before the completeness judge uses them; retrieval does not
-need them.
+**Reference answers** exist for every answerable and unanswerable question. For the support
+questions Claude drafted them from the text of the gold articles only, not from the product, and Kevin
+reviewed them: a partial question's reference states what the KB covers, names what it does not, and
+refers to support. That way the completeness judge measures what the bot could know from the KB, and
+does not mark a grounded answer incomplete for facts that are missing from it.
 
 **Limitation.** The top-5 retrieval results of the 40 support questions were seen while labelling.
 The labels were set by reading the articles, but the support questions are not fully unseen data.
@@ -472,7 +474,8 @@ Decided on 2026-11-16:
 
 Open:
 
-1. **Chat and judge models:** proposed `gpt-5.4-mini` (chat) and `gpt-5.4` (judge: a larger, different
-   model than the one judged, GA until 2027-09-02), pending deployment in the DevTest subscription.
+1. **Chat and judge models:** `gpt-5.4-mini` (chat) and `gpt-5.4` (judge: a larger, different
+   model than the one judged, GA until 2027-09-02), both deployed in the DevTest subscription (Global
+   Standard, 50k TPM).
    Whether the evaluation SDK's judges work with reasoning models is checked when the answer
    evaluation is built.

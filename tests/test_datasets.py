@@ -30,6 +30,9 @@ def test_records_are_valid(path, published_slugs):
             assert slug in published_slugs, f"{r['id']}: unknown slug {slug}"
         if r["type"] == "answerable":
             assert r["gold_sources"], r["id"]
+        if r["type"] in ("answerable", "unanswerable"):
+            # The completeness judge compares the bot's answer with this.
+            assert r.get("reference_answer", "").strip(), r["id"]
         if r["type"] == "unanswerable":
             # The nearest article goes in related_sources, never in gold_sources.
             assert not r["gold_sources"], r["id"]
