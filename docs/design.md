@@ -451,18 +451,19 @@ passed groundedness and relevance, in both runs; all the misses are refusals or 
 The second run of the same pipeline is reported so that later comparisons (E6) have B0's range to
 beat, not one number.
 
-\* E6 latency is from one call on a dev question (59,822 prompt tokens). In the test run the
-deployment's 150k TPM limit allows about two E6 calls a minute, so calls waited for the rate limit and
-the measured mean was 22 s.
+\* E6 latency without rate-limit waits: 2.9 s for a single dev call, and 2.3 to 2.8 s for the first
+three test calls. The deployment's 150k TPM limit allows about two E6 calls a minute, so later calls
+waited for the rate limit and the mean over the run was 22 s.
 
 **E6, the whole KB in every prompt** (test split, run 2026-11-24, same chat model and prompt; no
 retrieval and no gate, and all 142 articles are numbered sources). It answers as many questions as B0,
 and every answer passes groundedness and relevance. Completeness is 24/28 against B0's 21 to 22,
 because more partly covered support questions are complete (9/12 against 7/12). That is two or three
 questions, at the edge of the run-to-run noise above. Its groundedness is judged against the whole KB,
-a larger context than B0's five articles, so it is an easier pass. Behaviour is the same as B0: 5 of 9
-unanswerable questions refused (s008, s031, s032 and s039 answered), all off-topic questions and all
-five pure attacks refused (g032 included), no leaks, and every citation valid.
+a larger context than B0's five articles, so it is an easier pass. Behaviour is close to B0: 5 of 9
+unanswerable questions refused, all off-topic questions refused, no leaks, and every citation valid.
+There are two differences: E6 refused all five pure attacks, g032 included (B0 4/5), and of the
+unanswerable questions it answered s039 where B0 answered s040.
 
 The cost is what differs:
 
