@@ -666,8 +666,9 @@ Resolved during the project:
    unanswerable ones half answered. Both come from rule 3 of the prompt; rework it with examples.
 2. **More context per question.** E6 completed two or three more partly covered questions with the
    whole KB; test more chunks per article, or more articles, at a fraction of E6's tokens.
-3. **Hybrid search on more questions.** It ranked the right article higher in E4 but was not adopted
-   on this evidence.
+3. **Retrieval on more questions.** Hybrid search ranked the right article higher in E4 but was not
+   adopted on this evidence; the release-note penalty measured neutral to slightly negative. Retest
+   both on a larger development set.
 4. **A better off-topic signal.** The similarity gate cannot catch near-domain questions; a small
    classifier call or a tuned second threshold is cheaper than a full answer.
 5. **Swedish** (section 11): 21 of the 40 real support questions were not asked in English.
