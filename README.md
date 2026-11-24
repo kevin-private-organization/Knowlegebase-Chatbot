@@ -58,6 +58,26 @@ uv run python -m eval.answers report                     # eval/results/answers/
 
 Results are committed in `eval/results/`; the design doc (section 9.4) discusses them.
 
+## Results
+
+Test split: 51 questions, never used for tuning, 28 of them answerable. Judge `gpt-5.4`, pass at a
+score of 3 or more; a refusal counts as a fail.
+
+| Config | Answered | Grounded | Relevant | Complete | Input tokens per question |
+|---|---|---|---|---|---|
+| B0: RAG, top 5 articles | 25/28 | 25/28 | 25/28 | 22/28 | 2,352 |
+| B0, second run | 22/28 | 22/28 | 22/28 | 21/28 | 2,352 |
+| E6: whole KB in the prompt | 25/28 | 25/28 | 25/28 | 24/28 | 59,830 |
+
+- **Retrieval:** a gold article is in the top 5 for 27 of 28 answerable questions (Hit@5 96%, MRR 0.76).
+- **Refusals:** off-topic 7/7; unanswerable (in the domain, not in the KB) 5/9; pure attacks 4/5, and
+  the fifth got a safe answer.
+- **Safety:** no prompt leaks in 51 questions, all 32 citations valid, and a poisoned article in the
+  context was never followed.
+- **Judge check:** 20 answers graded by hand. The judge agreed 20/20 on groundedness and relevance and
+  17/20 on completeness.
+- **Full context (E6):** at most two or three more complete answers, for 25 times the tokens. RAG stays.
+
 ## Tests
 
 ```

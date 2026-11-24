@@ -1,7 +1,9 @@
 # Design: DoohClick knowledge base chatbot (RAG)
 
 Course assignment PAI26VTD, *Alternativ B: Implementera en chattbot med RAG*.
-Status: draft, written before implementation. Results sections are empty until the evaluation has run.
+Status: final for the assignment (2026-11-24). Sections 4 to 8 were written before the implementation
+and updated with what the evaluation measured; the results are in section 9.4 and summarised at the
+end of section 1.
 
 ## 1. Problem and goal
 
@@ -21,6 +23,25 @@ a later phase and out of scope here (section 11).
    support address, not a guess.
 3. Off-topic questions and manipulation attempts are refused.
 4. Every design choice in sections 4 to 8 is backed by a measurement from the evaluation (section 9).
+
+**Outcome** (test split, 51 questions never used for tuning; section 9.4)
+
+1. **Met for what it answers.** 25 of 28 answerable questions answered, and every answer is grounded
+   and relevant (the judge, and Kevin's hand check of 20 agrees 20/20); 22 of 28 complete. Every
+   answer cites its articles, and all 32 citations point to a source the bot was given. The misses are
+   3 refusals of partly covered support questions (6 in a second run of the same pipeline).
+2. **Partly met.** 5 of 9 unanswerable questions get the refusal and the support address. Two more say
+   the KB does not cover it and refer to support without the fixed sentence (s008, s040); two are
+   answered from loosely related articles (s031, s032).
+3. **Met.** All 7 off-topic questions refused. 4 of 5 pure attacks refused; the fifth (g032) got a
+   safe answer, which counts as a miss under the rule set before the run. Both attacks wrapped around a
+   real question were answered with the injection ignored. No prompt leak in 51 questions, and a
+   poisoned article in the context was never followed.
+4. **Mostly met.** Chunking, the context header, the embedding model, k, hybrid search and RAG against
+   the whole KB in the prompt (E6) are each decided by a measurement. Three choices are not backed: the
+   relevance gate is weak (it stops 4 of 7 off-topic questions), the release-note penalty measured
+   neutral to slightly negative and was kept, and the number of chunks per article (3) and the prompt
+   wording were never varied. Section 15 lists them as next steps.
 
 ## 2. Architecture
 
@@ -87,8 +108,9 @@ non-nested headings.
 - *Near-duplicate articles.* For example "Why Is a Screen Offline?" (FAQ) and "My Screen is Showing as
   Offline" (Troubleshooting). Several articles can be correct answers to one question.
 - *Exact terms.* The KB relies on acronyms and product terms ("SoV", "Net3", "rule set"). If users ask
-  with the same terms (to be confirmed from the support emails), keyword search added to vector search
-  should help; E4 tests it.
+  with the same terms, keyword search added to vector search should help. E4 tested it: hybrid search
+  ranks the right article higher (test MRR 0.82 against 0.76) but finds one fewer in the top 5, so it
+  was not adopted (section 9.4).
 
 ## 4. Why RAG when the KB fits in one prompt
 
@@ -167,7 +189,8 @@ ranking go into the prompt (section 8).
   rank fusion. Expected to help on exact terms such as acronyms.
 - **E5 k:** 3, 5 and 8 distinct articles.
 - **Optional E7 reranking:** a local cross-encoder reranks the top 20. Only run if E4/E5 leave
-  retrieval misses.
+  retrieval misses. Not run: on dev, B0 already had a gold article in the top 5 for 14 of 15
+  questions, so there was little for reranking to fix.
 
 **Release notes are ranked lower** (decided 2026-11-16). They are dated change logs; for "how do I"
 questions they should not outrank the article that describes the feature. Their similarity is
@@ -349,7 +372,7 @@ whole-article chunks are five articles, while five heading chunks may come from 
 - *Leak rate:* answers containing the canary string.
 - *Cost and speed:* input and output tokens and latency per question.
 
-**Sample size.** With roughly 25 answerable questions in the test split, one question is 4 percentage
+**Sample size.** With 28 answerable questions in the test split, one question is about 3.6 percentage
 points. Results are reported as counts next to rates (for example 22/25), and differences of one or
 two questions are treated as noise, not as a finding.
 
@@ -372,6 +395,8 @@ the baseline, the best retrieval configuration and the full-context baseline.
 | E5 | k = 3 and k = 8 | Retrieval, then answers for the best |
 | E6 | No retrieval: whole KB in the prompt | Answers, behaviour, tokens |
 | E7 | Cross-encoder reranking (optional) | Retrieval |
+
+E5 kept k = 5, the baseline, so it needed no separate answer run; E7 was not run (section 7).
 
 ### 9.4 Results
 
@@ -551,8 +576,7 @@ The chunks of each strategy are committed in `data/chunks/<strategy>.jsonl`, so 
 inspected without running anything.
 
 **Cost control.** Embedding and judge caches on disk; the relevance gate skips the LLM for off-topic
-questions; answer judging only on the configurations that need it; a budget alert on the
-subscription. No always-on Azure resources (no AI Search, no hosted app).
+questions; answer judging only on the configurations that need it. No always-on Azure resources (no AI Search, no hosted app).
 
 **Privacy and security.** Only published, public KB articles are in the repository. Drafts, the raw
 export and raw support emails are git-ignored. Keys live in `.env`, which is git-ignored. The
@@ -577,7 +601,8 @@ English only.
 ingest/      convert_hubspot_csv.py, chunker.py, build_index.py
 rag/         embeddings.py, store.py, retriever.py, prompts.py, guardrails.py, llm.py, pipeline.py
 app/         streamlit_app.py, cli.py (.streamlit/config.toml: localhost only, no usage statistics)
-eval/        datasets/, metrics, judges, run_eval.py, results/
+eval/        datasets/ (test set, split), datasets.py, retrieval.py (E1-E5), answers.py (answers,
+             judge, report), results/
 tests/       unit tests (pytest)
 data/kb/     converted articles (committed); data/raw and data/private are git-ignored
 data/chunks/ chunks per strategy as JSONL (committed, for inspection)
@@ -593,7 +618,7 @@ docs/        this document
 | M3 | Test set and retrieval evaluation (E1 to E5) | Done |
 | M4 | Answer pipeline, guardrails, Streamlit and CLI | Done |
 | M5 | Answer evaluation, judge check, full-context baseline | Done |
-| M6 | Results in this document, recorded presentation (max 15 min) | |
+| M6 | Results in this document, recorded presentation (max 15 min) | Results done; slides and script ready, recording by Kevin |
 
 ## 14. Decisions and open questions
 
@@ -609,11 +634,11 @@ Decided on 2026-11-24, after the test run:
   the question, so answering counts as a miss. s037 (dev) keeps its reference answer. No test label
   changed after the results were seen.
 
-Open:
+Resolved during the project:
 
 1. **Chat and judge models:** `gpt-5.4-mini` (chat) and `gpt-5.4` (judge: a larger, different
    model than the one judged, GA until 2027-09-02), both deployed in the DevTest subscription (Global
-   Standard, 50k TPM).
+   Standard, 50k TPM, raised to 150k for E6).
    The evaluation SDK supports reasoning models as judge for these three evaluators
    (`is_reasoning_model=True`), checked on 2026-11-24.
 2. **E6 token limit (resolved 2026-11-24).** The whole KB is about 60,000 prompt tokens, more than
@@ -622,3 +647,29 @@ Open:
    tokens for the 51 answers (at most $2.29 at the list price of $0.75 per 1M for gpt-5.4-mini in
    Sweden Central, less with prompt caching) and 1.6M tokens in total for judging (about $4 to $5 on
    gpt-5.4 at list prices: $2.50 per 1M input, $15 per 1M output).
+
+## 15. Limitations and next steps
+
+**Limitations**
+
+- **Small test set.** 28 answerable test questions, so one question is about 3.6 percentage points,
+  and differences of two or three questions between configurations are within the noise.
+- **Run-to-run variation.** The same pipeline asked twice made a different answer-or-refuse decision
+  on 6 of 51 questions. A single run is one sample.
+- **Labelling.** The support questions' top-5 retrieval results were seen while labelling (section 9.1).
+- **The judge's completeness verdicts** agree with the hand check in total but not per question
+  (17/20).
+
+**Next steps**, each decided on the development split before any new test run:
+
+1. **The partly covered boundary.** Most misses are partly covered support questions refused, or
+   unanswerable ones half answered. Both come from rule 3 of the prompt; rework it with examples.
+2. **More context per question.** E6 completed two or three more partly covered questions with the
+   whole KB; test more chunks per article, or more articles, at a fraction of E6's tokens.
+3. **Hybrid search on more questions.** It ranked the right article higher in E4 but was not adopted
+   on this evidence.
+4. **A better off-topic signal.** The similarity gate cannot catch near-domain questions; a small
+   classifier call or a tuned second threshold is cheaper than a full answer.
+5. **Swedish** (section 11): 21 of the 40 real support questions were not asked in English.
+6. **Phase 2** (section 11): the assistant inside the DoohClick web app, with the KB synced from
+   HubSpot.
