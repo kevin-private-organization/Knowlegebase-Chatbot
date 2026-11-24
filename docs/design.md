@@ -495,7 +495,7 @@ The cost is what differs:
 | | B0 (RAG) | E6 (whole KB) |
 |---|---|---|
 | Input tokens per question | 2,352 | 59,830 (25 times as many) |
-| Cost per question at list price | $0.0024 | up to $0.045, less with prompt caching |
+| Cost per question at list price | $0.0024 | up to $0.046, less with prompt caching |
 | Off-topic questions that reach the model | 3 of 7 (the gate stops 4) | 7 of 7 |
 | Questions per minute at 150k TPM | about 60 | about 2 |
 | Growth with the KB | flat | linear |
