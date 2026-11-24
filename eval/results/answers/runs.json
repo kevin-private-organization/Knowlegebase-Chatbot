@@ -48,5 +48,18 @@
     "judge": "gpt-5.4",
     "judged": 39,
     "date": "2026-11-24"
+  },
+  "E6 / test": {
+    "commit": "29303c4",
+    "date": "2026-11-24",
+    "chat_model": [
+      "gpt-5.4-mini-2026-03-17"
+    ],
+    "rows": 51
+  },
+  "E6 judge": {
+    "judge": "gpt-5.4",
+    "judged": 27,
+    "date": "2026-11-24"
   }
 }

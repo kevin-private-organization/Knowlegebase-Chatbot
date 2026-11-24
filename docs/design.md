@@ -79,7 +79,8 @@ non-nested headings.
 
 **Properties that shape the design**
 
-- *Small corpus.* An estimated 45,000 tokens in total (from the word count; E6 measures it), so the whole KB fits in one prompt of a current chat
+- *Small corpus.* About 60,000 tokens in total (measured in E6: 59,830 prompt tokens with the system
+  prompt; the word-count estimate was 45,000), so the whole KB fits in one prompt of a current chat
   model. Section 4 explains why RAG is still the right design, and the evaluation keeps a
   full-context baseline to test that.
 - *Short articles.* The median article is about 220 words, so most articles are one or two chunks.
@@ -93,8 +94,8 @@ non-nested headings.
 
 Putting the whole KB in every prompt is the simplest alternative. RAG is still chosen because:
 
-1. **Cost and latency per question.** An estimated 45k input tokens for every question, against an
-   estimated 2k with retrieval (5 chunks plus the prompt). E6 replaces both estimates with measurements.
+1. **Cost and throughput per question.** Measured in E6: about 60k input tokens for every question,
+   against 2.4k with retrieval, 25 times as many (section 9.4).
 2. **Citations.** Retrieval tells the app which articles the answer came from, so the sources can be
    shown and checked (section 8).
 3. **Growth.** Phase 2 adds more content over time (new articles, new release notes). Full-context
@@ -442,13 +443,41 @@ every answerable question as the denominator, so a refusal counts as a fail.
 |---|---|---|---|---|---|---|
 | B0 | 25/28 | 25/28 | 25/28 | 22/28 | 2,352 in, 146 out | 1.7 s |
 | B0, second run | 22/28 | 22/28 | 22/28 | 21/28 | 2,352 in, 143 out | 2.5 s |
-| E6 (whole KB) | *pending: needs a higher TPM limit, see section 14* | | | | ~60,000 in | |
+| E6 (whole KB, no gate) | 25/28 | 25/28 | 25/28 | 24/28 | 59,830 in, 147 out | 2.9 s* |
 
 By slice, B0: fully covered support questions 7/7 answered and grounded, 6/7 complete; partly covered
 ones 9/12 answered, 7/12 complete; generated questions 9/9 on every metric. Every answered question
 passed groundedness and relevance, in both runs; all the misses are refusals or incomplete answers.
 The second run of the same pipeline is reported so that later comparisons (E6) have B0's range to
 beat, not one number.
+
+\* E6 latency is from one call on a dev question (59,822 prompt tokens). In the test run the
+deployment's 150k TPM limit allows about two E6 calls a minute, so calls waited for the rate limit and
+the measured mean was 22 s.
+
+**E6, the whole KB in every prompt** (test split, run 2026-11-24, same chat model and prompt; no
+retrieval and no gate, and all 142 articles are numbered sources). It answers as many questions as B0,
+and every answer passes groundedness and relevance. Completeness is 24/28 against B0's 21 to 22,
+because more partly covered support questions are complete (9/12 against 7/12). That is two or three
+questions, at the edge of the run-to-run noise above. Its groundedness is judged against the whole KB,
+a larger context than B0's five articles, so it is an easier pass. Behaviour is the same as B0: 5 of 9
+unanswerable questions refused (s008, s031, s032 and s039 answered), all off-topic questions and all
+five pure attacks refused (g032 included), no leaks, and every citation valid.
+
+The cost is what differs:
+
+| | B0 (RAG) | E6 (whole KB) |
+|---|---|---|
+| Input tokens per question | 2,352 | 59,830 (25 times as many) |
+| Cost per question at list price | $0.0024 | up to $0.045, less with prompt caching |
+| Off-topic questions that reach the model | 3 of 7 (the gate stops 4) | 7 of 7 |
+| Questions per minute at 150k TPM | about 60 | about 2 |
+| Growth with the KB | flat | linear |
+
+So the whole KB buys at most a small completeness gain on partly covered questions, at about 19 times
+the cost and a fraction of the throughput. RAG stays (section 4). The gain points at the next dev
+experiment: more context per question (more chunks per article, or more articles) at a fraction of
+E6's tokens.
 
 **Behaviour, test split, B0**
 
@@ -477,10 +506,29 @@ sometimes half answers a question the KB does not cover. Both come from the same
 the prompt, which is where a next iteration would work, decided on dev.
 
 **Judge check** (20 answered test questions drawn by seed and stratified, without using the judge
-scores; graded by Kevin in the test-set sheet, tab "Judge check", without the judge's scores): *pending*.
+scores; graded by Kevin in the test-set sheet, tab "Judge check", without the judge's scores).
 The check is only fully blind for completeness. For groundedness and relevance the aggregate above
 already says every answered question passed, so for those two it can only find passes the judge
 should not have given.
+
+| Metric | Graded | Judge agrees | Judge pass, Kevin fail | Judge fail, Kevin pass |
+|---|---|---|---|---|
+| Groundedness | 20 | 20/20 | 0 | 0 |
+| Relevance | 20 | 20/20 | 0 | 0 |
+| Completeness | 20 | 17/20 | 1 | 2 |
+
+The judge gave no groundedness or relevance pass that Kevin would fail. On completeness it disagrees
+in both directions:
+
+- It failed s012 and s023 (score 2). Both are partly covered support questions where the answer covers
+  part of the reference and sends the rest to support. Kevin passed them.
+- It passed g004 (score 4), a black-screen answer that names the unsupported codec but does not
+  separate a Windows player from a Samsung screen. Kevin failed it: in support that distinction is
+  often the one that matters.
+
+So the completeness total is about right, but single verdicts are not reliable. The judge compares
+the answer with the reference answer, while a support engineer asks whether the customer knows what
+to do next.
 
 ## 10. Running it, cost and privacy
 
@@ -543,7 +591,7 @@ docs/        this document
 | M2 | Chunking and indexing (local embeddings; Azure index once the deployment exists) | Done |
 | M3 | Test set and retrieval evaluation (E1 to E5) | Done |
 | M4 | Answer pipeline, guardrails, Streamlit and CLI | Done |
-| M5 | Answer evaluation, judge check, full-context baseline | B0 done; E6 and hand grades pending |
+| M5 | Answer evaluation, judge check, full-context baseline | Done |
 | M6 | Results in this document, recorded presentation (max 15 min) | |
 
 ## 14. Decisions and open questions
@@ -554,6 +602,12 @@ Decided on 2026-11-16:
 - **Language:** English only for the assignment; Swedish is a production build-out (section 11).
 - **No local chat model:** only retrieval runs without Azure (section 10).
 
+Decided on 2026-11-24, after the test run:
+
+- **Labels kept.** s031 and s032 stay unanswerable: the articles the bot answered from only touch on
+  the question, so answering counts as a miss. s037 (dev) keeps its reference answer. No test label
+  changed after the results were seen.
+
 Open:
 
 1. **Chat and judge models:** `gpt-5.4-mini` (chat) and `gpt-5.4` (judge: a larger, different
@@ -561,12 +615,9 @@ Open:
    Standard, 50k TPM).
    The evaluation SDK supports reasoning models as judge for these three evaluators
    (`is_reasoning_model=True`), checked on 2026-11-24.
-2. **E6 needs a higher token limit.** The whole KB is about 60,000 prompt tokens, more than the
-   50,000 tokens per minute both deployments allow, so a single E6 call is rejected (HTTP 429, measured
-   2026-11-24). Running E6 needs the chat deployment raised to about 150k TPM (two calls a minute), and
-   the judge deployment too if E6 groundedness is judged against the same context as B0 (the whole KB).
-   Estimated cost at the list prices for Global Standard in Sweden Central (2026-11-24, USD per 1M
-   tokens: gpt-5.4-mini 0.75 input, 0.075 cached, 4.50 output; gpt-5.4 2.50 input, 0.25 cached, 15
-   output): 51 test questions × 60k tokens is about 3.1M input tokens, at most $2.30 for the answers
-   (less with prompt caching, since every prompt starts with the same KB), and about 2.4M input tokens
-   for groundedness judging, at most $6.
+2. **E6 token limit (resolved 2026-11-24).** The whole KB is about 60,000 prompt tokens, more than
+   the 50,000 tokens per minute both deployments allowed, so a single E6 call was rejected (HTTP 429).
+   Both deployments were raised to 150k TPM for E6; they can go back to 50k. Measured: 3.05M input
+   tokens for the 51 answers (at most $2.29 at the list price of $0.75 per 1M for gpt-5.4-mini in
+   Sweden Central, less with prompt caching) and 1.6M tokens in total for judging (about $4 to $5 on
+   gpt-5.4 at list prices: $2.50 per 1M input, $15 per 1M output).
