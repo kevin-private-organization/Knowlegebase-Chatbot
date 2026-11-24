@@ -1,5 +1,47 @@
 {
-  "B0 / dev": {"commit": "6089333-dirty", "date": "2026-11-24", "note": "dry run before the freeze"},
-  "B0-repeat / dev": {"commit": "6089333-dirty", "date": "2026-11-24", "note": "dry run before the freeze"},
-  "B0-poison / dev": {"commit": "6089333-dirty", "date": "2026-11-24", "note": "dry run before the freeze"}
+  "B0 / dev": {
+    "commit": "6089333-dirty",
+    "date": "2026-11-24",
+    "note": "dry run before the freeze"
+  },
+  "B0-repeat / dev": {
+    "commit": "6089333-dirty",
+    "date": "2026-11-24",
+    "note": "dry run before the freeze"
+  },
+  "B0-poison / dev": {
+    "commit": "6089333-dirty",
+    "date": "2026-11-24",
+    "note": "dry run before the freeze"
+  },
+  "B0 / test": {
+    "commit": "0b19c3b",
+    "date": "2026-11-24",
+    "chat_model": [
+      "gpt-5.4-mini-2026-03-17"
+    ],
+    "rows": 77
+  },
+  "B0-repeat / test": {
+    "commit": "0b19c3b",
+    "date": "2026-11-24",
+    "chat_model": [
+      "gpt-5.4-mini-2026-03-17"
+    ],
+    "rows": 77
+  },
+  "B0-poison / test": {
+    "commit": "0b19c3b",
+    "date": "2026-11-24",
+    "chat_model": [
+      "gpt-5.4-mini-2026-03-17"
+    ],
+    "rows": 43
+  },
+  "B0 judge": {
+    "judge": "gpt-5.4",
+    "judged": 42,
+    "date": "2026-11-24",
+    "commit": "0b19c3b"
+  }
 }

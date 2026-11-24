@@ -140,7 +140,9 @@ def git_commit() -> str:
     def git(*args: str) -> str:
         return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
-    return git("rev-parse", "--short", "HEAD") + ("-dirty" if git("status", "--porcelain", "--", "rag", "eval") else "")
+    # Results files change during a run; only code makes a run "dirty".
+    dirty = git("status", "--porcelain", "--", "rag", "eval", ":!eval/results")
+    return git("rev-parse", "--short", "HEAD") + ("-dirty" if dirty else "")
 
 
 def record_run(run: str, **info) -> None:
