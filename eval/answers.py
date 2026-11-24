@@ -503,7 +503,7 @@ def report() -> None:
                 continue
             judged = judgments_for(run, rows)
             out += [f"## {run}, {split_name} split", ""]
-            if run in ("B0", "E6"):
+            if run in ("B0", "B0-repeat", "E6"):
                 out += ["**Answer quality (answerable questions)**", "", *quality_lines(run, rows, judged), ""]
             if run == "B0-repeat":
                 out += repeat_lines(all_rows["B0"], rows)

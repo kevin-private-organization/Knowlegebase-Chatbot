@@ -47,6 +47,17 @@ uv run streamlit run app/streamlit_app.py                # web app on http://loc
 Each question is answered on its own from the top 5 knowledge base articles, with citations. The
 guardrails are described in [docs/design.md](docs/design.md), section 8.
 
+## Evaluate
+
+```
+uv run python -m eval.retrieval                          # retrieval: Hit@k and MRR, no chat model
+uv run python -m eval.answers answer --run B0 --split dev
+uv run python -m eval.answers judge --run B0             # gpt-5.4 as judge, cached
+uv run python -m eval.answers report                     # eval/results/answers/summary.md
+```
+
+Results are committed in `eval/results/`; the design doc (section 9.4) discusses them.
+
 ## Tests
 
 ```

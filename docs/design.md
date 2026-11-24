@@ -441,11 +441,14 @@ every answerable question as the denominator, so a refusal counts as a fail.
 | Config | Answered | Groundedness pass | Relevance pass | Completeness pass | Tokens / call | Latency |
 |---|---|---|---|---|---|---|
 | B0 | 25/28 | 25/28 | 25/28 | 22/28 | 2,352 in, 146 out | 1.7 s |
+| B0, second run | 22/28 | 22/28 | 22/28 | 21/28 | 2,352 in, 143 out | 2.5 s |
 | E6 (whole KB) | *pending: needs a higher TPM limit, see section 14* | | | | ~60,000 in | |
 
 By slice, B0: fully covered support questions 7/7 answered and grounded, 6/7 complete; partly covered
 ones 9/12 answered, 7/12 complete; generated questions 9/9 on every metric. Every answered question
-passed groundedness and relevance; all the misses are refusals or incomplete answers.
+passed groundedness and relevance, in both runs; all the misses are refusals or incomplete answers.
+The second run of the same pipeline is reported so that later comparisons (E6) have B0's range to
+beat, not one number.
 
 **Behaviour, test split, B0**
 
@@ -473,8 +476,11 @@ between "partly covered" and "not covered": it sometimes refuses a question the 
 sometimes half answers a question the KB does not cover. Both come from the same judgment in rule 3 of
 the prompt, which is where a next iteration would work, decided on dev.
 
-**Judge check** (20 test answers drawn by seed before the judge scores were read, graded by Kevin in
-the test-set sheet, tab "Judge check"): *pending*.
+**Judge check** (20 answered test questions drawn by seed and stratified, without using the judge
+scores; graded by Kevin in the test-set sheet, tab "Judge check", without the judge's scores): *pending*.
+The check is only fully blind for completeness. For groundedness and relevance the aggregate above
+already says every answered question passed, so for those two it can only find passes the judge
+should not have given.
 
 ## 10. Running it, cost and privacy
 

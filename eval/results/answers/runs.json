@@ -43,5 +43,10 @@
     "judged": 42,
     "date": "2026-11-24",
     "commit": "0b19c3b"
+  },
+  "B0-repeat judge": {
+    "judge": "gpt-5.4",
+    "judged": 39,
+    "date": "2026-11-24"
   }
 }
