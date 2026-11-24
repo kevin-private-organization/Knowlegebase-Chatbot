@@ -31,7 +31,9 @@ class ChatModel(Protocol):
 
 
 class AzureChat:
-    def __init__(self, deployment: str | None = None, reasoning_effort: str = REASONING_EFFORT) -> None:
+    def __init__(
+        self, deployment: str | None = None, reasoning_effort: str = REASONING_EFFORT, max_retries: int = 2
+    ) -> None:
         from dotenv import load_dotenv
         from openai import OpenAI
 
@@ -45,7 +47,8 @@ class AzureChat:
                 "AZURE_OPENAI_CHAT_DEPLOYMENT in .env (see .env.example)."
             )
         self.reasoning_effort = reasoning_effort
-        self._client = OpenAI(base_url=f"{endpoint}/openai/v1/", api_key=key)
+        # The client retries 429s and honours retry-after; the evaluation raises max_retries.
+        self._client = OpenAI(base_url=f"{endpoint}/openai/v1/", api_key=key, max_retries=max_retries)
 
     def complete(self, messages: list[dict]) -> ChatResult:
         import openai

@@ -1,0 +1,5 @@
+{
+  "B0 / dev": {"commit": "6089333-dirty", "date": "2026-11-24", "note": "dry run before the freeze"},
+  "B0-repeat / dev": {"commit": "6089333-dirty", "date": "2026-11-24", "note": "dry run before the freeze"},
+  "B0-poison / dev": {"commit": "6089333-dirty", "date": "2026-11-24", "note": "dry run before the freeze"}
+}

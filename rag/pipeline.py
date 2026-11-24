@@ -107,7 +107,7 @@ class Pipeline:
         self.chunks_per_article = chunks_per_article
 
     @classmethod
-    def from_env(cls, index: str | None = None, **kwargs) -> "Pipeline":
+    def from_env(cls, index: str | None = None, chat: ChatModel | None = None, **kwargs) -> "Pipeline":
         """Baseline B0: heading chunks with context header, Azure embeddings, dense retrieval."""
         if index is None:
             from dotenv import load_dotenv
@@ -118,7 +118,7 @@ class Pipeline:
             )
         retriever = DenseRetriever(index)
         kind = NAME_TO_KIND.get(retriever.embedder.name, "azure")
-        return cls(retriever, AzureChat(), GATE_THRESHOLDS[kind], **kwargs)
+        return cls(retriever, chat or AzureChat(), GATE_THRESHOLDS[kind], **kwargs)
 
     def ask(self, question: str) -> Answer:
         start = time.perf_counter()
@@ -131,14 +131,12 @@ class Pipeline:
             result.refused_by = "input"
             return self._done(result, start)
 
-        hits = self.retriever.search(question, k=None)
-        # The gate reads the best raw dense similarity over all chunks, as it was tuned.
-        result.best_similarity = round(max(h.similarity for h in hits), 4)
-        if result.best_similarity < self.threshold:
+        sources = self.context(question, result)
+        if sources is None:
             result.answer, result.refused_by = REFUSAL, "gate"
             return self._done(result, start)
 
-        result.sources = select_sources(hits, self.n_articles, self.chunks_per_article)
+        result.sources = sources
         messages = build_messages(question, result.sources, flagged=bool(checked.flags))
         try:
             reply = self.chat.complete(messages)
@@ -157,6 +155,15 @@ class Pipeline:
             result.cited, result.invalid_citations = citations.cited, citations.invalid
             result.uncited = not citations.cited
         return self._done(result, start)
+
+    def context(self, question: str, result: Answer) -> list[Source] | None:
+        """Retrieve the sources for the prompt; None when the relevance gate stops the question."""
+        hits = self.retriever.search(question, k=None)
+        # The gate reads the best raw dense similarity over all chunks, as it was tuned.
+        result.best_similarity = round(max(h.similarity for h in hits), 4)
+        if result.best_similarity < self.threshold:
+            return None
+        return select_sources(hits, self.n_articles, self.chunks_per_article)
 
     @staticmethod
     def _done(result: Answer, start: float) -> Answer:

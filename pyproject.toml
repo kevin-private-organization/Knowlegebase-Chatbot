@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "RAG chatbot over the DoohClick knowledge base (NBI assignment, Alternativ B)"
 requires-python = ">=3.12,<3.14"
 dependencies = [
+    "azure-ai-evaluation>=1.18.12",
     "beautifulsoup4>=4.12",
     "chromadb>=1.5.9",
     "fastembed>=0.9.1",
